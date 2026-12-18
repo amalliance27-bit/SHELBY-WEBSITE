@@ -49,7 +49,7 @@
 }
 </script>
 
-<script type="module" crossorigin src="./assets/index-scroll-dec18.js"></script>
+<script type="module" crossorigin src="./assets/index-fast-dec18.js"></script>
 
 </head>
 
@@ -63,7 +63,7 @@
     <p style="font-size:.95rem">Shelby: add your picture, name, price, information and category. You set your own prices.</p>
   </div>
   <form id="shelby-admin-form" hidden style="box-sizing:border-box;width:100%;background:#fff;border:2px solid #E8BE5A;border-radius:12px;padding:1rem;margin-top:1rem;text-align:left">
-    <audio id="su-voice" preload="auto" src="shelby-uploader-voice.mp3?v=scroll-dec18"></audio>
+    <audio id="su-voice" preload="auto" src="shelby-uploader-voice.mp3?v=fast-dec18"></audio>
     <p style="margin:.2rem 0 .6rem;font-weight:800;color:#006994">Pandora is explaining how to upload.</p>
     <label style="display:block;font-weight:700;margin:.7rem 0 .25rem">Picture</label>
     <input id="su-pic" type="file" accept="image/*" style="width:100%;font-size:1rem">
@@ -143,13 +143,13 @@
 })();
 </script>
 <!-- Shelby landing sequence Dec 18 2026: chime, delay, welcome voice. No overlap: radio held until welcome ends. -->
-<audio id="shelby-landing-chime" preload="auto" src="shelby-landing-chime.mp3?v=scroll-dec18"></audio>
-<audio id="shelby-welcome-voice" preload="auto" src="shelby-welcome-voice.mp3?v=scroll-dec18"></audio>
+<audio id="shelby-landing-chime" preload="auto" src="shelby-landing-chime.mp3?v=fast-dec18"></audio>
+<audio id="shelby-welcome-voice" preload="auto" src="shelby-welcome-voice.mp3?v=fast-dec18"></audio>
 <script>
 (function(){
   var landed=false, started=false, finished=false, armed=false;
   var T={land:null,chimeStart:null,chimeEnd:null,welcomeStart:null,welcomeEnd:null,radioRelease:null};
-  var GAP_MS=650;
+  var GAP_MS=200;
   function now(){return Math.round(performance.now());}
   function el(id){return document.getElementById(id);}
   function holdRadio(){
@@ -168,7 +168,7 @@
     var w=el('shelby-welcome-voice'); if(!w){releaseRadio();return;}
     var safety=setTimeout(function(){ if(T.welcomeEnd===null){T.welcomeEnd=now(); releaseRadio();} }, ((w.duration||2)+2)*1000);
     w.addEventListener('ended',function(){ clearTimeout(safety); T.welcomeEnd=now(); releaseRadio(); },{once:true});
-    try{ w.currentTime=0; var p=w.play();
+    try{ w.currentTime=0; w.playbackRate=1.12; var p=w.play();
       if(p&&p.then){ p.then(function(){T.welcomeStart=now();}).catch(function(){ clearTimeout(safety); armed=true; }); }
       else T.welcomeStart=now();
     }catch(e){ clearTimeout(safety); armed=true; }
@@ -182,7 +182,7 @@
     var c=el('shelby-landing-chime'); if(!c){afterChime();return;}
     var safety=setTimeout(afterChime,((c.duration||2.2)+1.5)*1000);
     c.addEventListener('ended',function(){clearTimeout(safety);afterChime();},{once:true});
-    try{ c.currentTime=0; var p=c.play();
+    try{ c.currentTime=0; c.playbackRate=1.25; var p=c.play();
       if(p&&p.then){ p.then(function(){T.chimeStart=now();}).catch(function(){clearTimeout(safety);started=false;armed=true;}); }
       else T.chimeStart=now();
     }catch(e){ clearTimeout(safety); started=false; armed=true; }
@@ -194,8 +194,7 @@
       if(!el('splash')||sp.classList.contains('gone')){clearInterval(watch);land();}
     },100);
   } else {
-    if(document.readyState==='complete') setTimeout(land,400);
-    else window.addEventListener('load',function(){setTimeout(land,400);});
+    setTimeout(land,50); /* sound starts at once, never waits for full page load */
   }
   document.addEventListener('pointerdown',function(){
     if(!landed||finished) return;
@@ -215,52 +214,10 @@
 })();
 </script>
 
-<!-- Shelby scroll fix Dec 18 2026: auto-scroll works on iPhone, manual touch always wins. -->
+<!-- Shelby scroll fix Dec 18 2026: native scroll only, no auto-scroller on main. -->
 <style>
 html,body{overflow-y:auto!important;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #splash.gone{display:none!important;pointer-events:none!important}
 </style>
-<script>
-(function(){
-  var dir=1, raf=null, last=0, pos=null, idleUntil=Date.now()+2500, holdUntil=0, userHold=false;
-  window.__shelbyScrollState=function(){return{y:Math.round(window.scrollY),dir:dir,running:!!raf,userHold:userHold,splash:!!document.getElementById('splash')}};
-  function blocked(){
-    var sp=document.getElementById('splash');
-    if(sp && !sp.classList.contains('gone')) return true;
-    if(sp && sp.classList.contains('gone')) sp.remove();
-    var dv=document.getElementById('dishView'), cv=document.getElementById('cremaView');
-    if(dv && !dv.hidden) return true;
-    if(cv && !cv.hidden) return true;
-    var f=document.getElementById('shelby-admin-form');
-    if(f && !f.hidden) return true;
-    var a=document.activeElement;
-    if(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return true;
-    return false;
-  }
-  function maxY(){return Math.max(0,document.documentElement.scrollHeight-window.innerHeight);}
-  function step(t){
-    raf=requestAnimationFrame(step);
-    if(!last) last=t;
-    var dt=Math.min(50,t-last); last=t;
-    if(userHold || Date.now()<idleUntil || Date.now()<holdUntil || blocked()){pos=window.scrollY;return;}
-    if(pos===null || Math.abs(pos-window.scrollY)>80) pos=window.scrollY;
-    var max=maxY(); if(max<=0) return;
-    if(dir===1 && pos>=max-2){dir=-1;holdUntil=Date.now()+3500;return;}
-    if(dir===-1 && pos<=2){dir=1;holdUntil=Date.now()+3500;return;}
-    pos=Math.max(0,Math.min(max,pos+dir*dt*0.045)); /* ~45px/sec, smooth on iPhone */
-    window.scrollTo(0,pos);
-  }
-  function pause(){userHold=true;pos=window.scrollY;}
-  function resumeSoon(){userHold=false;idleUntil=Date.now()+8000;pos=window.scrollY;}
-  ['touchstart','pointerdown','wheel','keydown','input','change','focusin'].forEach(function(ev){
-    document.addEventListener(ev,pause,{passive:true,capture:true});
-  });
-  ['touchend','touchcancel','pointerup','pointercancel'].forEach(function(ev){
-    document.addEventListener(ev,resumeSoon,{passive:true,capture:true});
-  });
-  document.addEventListener('wheel',function(){idleUntil=Date.now()+8000;userHold=false;},{passive:true});
-  raf=requestAnimationFrame(step);
-})();
-</script>
 </body>
 </html>
