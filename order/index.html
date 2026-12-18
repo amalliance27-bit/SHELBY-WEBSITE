@@ -832,6 +832,8 @@ document.getElementById('cremaVid').addEventListener('ended', function(){
   <div style="border-top:3px solid #E8BE5A;margin-top:2rem;padding-top:1rem;text-align:center">
     <button id="shelby-admin-btn" type="button" style="background:#8f2418;color:#fff;border:0;border-radius:10px;padding:1rem 1.4rem;font-size:1.15rem;font-weight:800;cursor:pointer;width:100%;max-width:420px">Admin — Press to Upload</button>
     <p style="font-size:.95rem">Shelby: add your picture, name, price, information and category. You set your own prices.</p>
+    <button id="su-hear" type="button" style="background:#006994;color:#fff;border:0;border-radius:10px;padding:.8rem 1.2rem;font-size:1.05rem;font-weight:800;cursor:pointer;width:100%;max-width:420px">Hear Pandora Explain</button>
+    <audio id="su-voice" preload="auto" src="shelby-uploader-voice.mp3?v=voice-dec18"></audio>
   </div>
   <form id="shelby-admin-form" hidden style="box-sizing:border-box;width:100%;background:#fff;border:2px solid #E8BE5A;border-radius:12px;padding:1rem;margin-top:1rem;text-align:left">
     <label style="display:block;font-weight:700;margin:.7rem 0 .25rem">Picture</label>
@@ -874,7 +876,7 @@ document.getElementById('cremaVid').addEventListener('ended', function(){
   }
   document.getElementById('shelby-admin-btn').onclick=function(){
     var f=document.getElementById('shelby-admin-form'); f.hidden=!f.hidden;
-    if(!f.hidden) f.scrollIntoView({behavior:'smooth',block:'start'});
+    if(!f.hidden){var v=document.getElementById('su-voice'); if(v){v.currentTime=0; var p=v.play(); if(p)p.catch(function(){});} f.scrollIntoView({behavior:'smooth',block:'start'});}
   };
   document.getElementById('su-pic').onchange=function(e){
     var file=e.target.files[0]; if(!file)return;
@@ -906,6 +908,7 @@ document.getElementById('cremaVid').addEventListener('ended', function(){
     msg.textContent='Published: '+name+' — $'+price+' ('+cat+')';
     document.getElementById('shelby-new-dishes').scrollIntoView({behavior:'smooth'});
   };
+  document.getElementById('su-hear').onclick=function(){var v=document.getElementById('su-voice'); v.currentTime=0; var p=v.play(); if(p)p.catch(function(){});};
   render();
 })();
 </script>
