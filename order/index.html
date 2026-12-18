@@ -826,5 +826,88 @@ document.getElementById('cremaVid').addEventListener('ended', function(){
   }, 6000);
 })();
 </script>
+<!-- Shelby Admin Uploader Dec 18 2026: bottom admin, press to upload. Front untouched. -->
+<style>#shelby-new-dishes,#shelby-new-dishes *{box-sizing:border-box;max-width:100%}#shelby-new-dishes{overflow:hidden}</style><section id="shelby-new-dishes" style="box-sizing:border-box;width:min(680px,100vw);margin:2rem auto;padding:0 1rem;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#2b2118">
+  <div id="shelby-upload-grid"></div>
+  <div style="border-top:3px solid #E8BE5A;margin-top:2rem;padding-top:1rem;text-align:center">
+    <button id="shelby-admin-btn" type="button" style="background:#8f2418;color:#fff;border:0;border-radius:10px;padding:1rem 1.4rem;font-size:1.15rem;font-weight:800;cursor:pointer;width:100%;max-width:420px">Admin — Press to Upload</button>
+    <p style="font-size:.95rem">Shelby: add your picture, name, price, information and category. You set your own prices.</p>
+  </div>
+  <form id="shelby-admin-form" hidden style="box-sizing:border-box;width:100%;background:#fff;border:2px solid #E8BE5A;border-radius:12px;padding:1rem;margin-top:1rem;text-align:left">
+    <label style="display:block;font-weight:700;margin:.7rem 0 .25rem">Picture</label>
+    <input id="su-pic" type="file" accept="image/*" style="width:100%;font-size:1rem">
+    <img id="su-preview" alt="" style="display:none;width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-top:.6rem">
+    <label style="display:block;font-weight:700;margin:.7rem 0 .25rem">Name</label>
+    <input id="su-name" required placeholder="Dish name" style="width:100%;box-sizing:border-box;padding:.8rem;font-size:1.05rem;border:1px solid #ccc;border-radius:8px">
+    <label style="display:block;font-weight:700;margin:.7rem 0 .25rem">Price ($)</label>
+    <input id="su-price" required inputmode="decimal" placeholder="25" style="width:100%;box-sizing:border-box;padding:.8rem;font-size:1.05rem;border:1px solid #ccc;border-radius:8px">
+    <label style="display:block;font-weight:700;margin:.7rem 0 .25rem">Category</label>
+    <select id="su-cat" style="width:100%;box-sizing:border-box;padding:.8rem;font-size:1.05rem;border:1px solid #ccc;border-radius:8px">
+      <option>Pate Kode</option><option>Chicken</option><option>Seafood</option><option>Wraps</option>
+      <option>Combos</option><option>Pasta &amp; Lasagna</option><option>Soups</option>
+      <option>Sides &amp; Salads</option><option>Drinks &amp; Cremas</option><option>Catering Trays</option><option>Specials</option>
+    </select>
+    <label style="display:block;font-weight:700;margin:.7rem 0 .25rem">Information</label>
+    <textarea id="su-info" rows="3" placeholder="What is inside, serving size, notes" style="width:100%;box-sizing:border-box;padding:.8rem;font-size:1.05rem;border:1px solid #ccc;border-radius:8px"></textarea>
+    <button type="submit" style="background:#006994;color:#fff;border:0;border-radius:10px;padding:1rem;font-size:1.15rem;font-weight:800;width:100%;margin-top:1rem;cursor:pointer">Publish Dish</button>
+    <p id="su-msg" role="status" style="font-weight:700"></p>
+  </form>
+</section>
+<script>
+(function(){
+  var KEY='shelbyUploadsV1', picData='';
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+  function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function render(){
+    var items=load(), g=document.getElementById('shelby-upload-grid');
+    if(!items.length){g.innerHTML='';return}
+    g.innerHTML='<h2 style="color:#8f2418;border-bottom:2px solid #E8BE5A;padding-bottom:.3rem">Shelby\u2019s New Dishes</h2>'+
+      items.map(function(it,i){
+        return '<article style="background:#fff;border:1px solid #ecd9b8;border-radius:12px;padding:.8rem;margin:.8rem 0">'+
+        (it.pic?'<img src="'+it.pic+'" alt="'+esc(it.name)+'" style="width:100%;max-height:300px;object-fit:cover;border-radius:10px">':'')+
+        '<h3 style="margin:.6rem 0 .2rem;font-size:1.3rem">'+esc(it.name)+' <span style="color:#8f2418">$'+esc(it.price)+'</span></h3>'+
+        '<p style="margin:.2rem 0;font-weight:700;color:#006994">'+esc(it.cat)+'</p>'+
+        '<p style="margin:.2rem 0">'+esc(it.info)+'</p>'+
+        '<button type="button" data-su-del="'+i+'" style="margin-top:.5rem;padding:.5rem .9rem;border-radius:8px;border:1px solid #C0392B;background:#fff;color:#8f2418;font-weight:700">Remove</button></article>';
+      }).join('');
+    g.querySelectorAll('[data-su-del]').forEach(function(b){b.onclick=function(){var a=load();a.splice(+b.getAttribute('data-su-del'),1);localStorage.setItem(KEY,JSON.stringify(a));render();}});
+  }
+  document.getElementById('shelby-admin-btn').onclick=function(){
+    var f=document.getElementById('shelby-admin-form'); f.hidden=!f.hidden;
+    if(!f.hidden) f.scrollIntoView({behavior:'smooth',block:'start'});
+  };
+  document.getElementById('su-pic').onchange=function(e){
+    var file=e.target.files[0]; if(!file)return;
+    var img=new Image(), url=URL.createObjectURL(file);
+    img.onload=function(){
+      var c=document.createElement('canvas'), scale=Math.min(1,900/img.width);
+      c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      picData=c.toDataURL('image/jpeg',0.82);
+      var p=document.getElementById('su-preview'); p.src=picData; p.style.display='block';
+      URL.revokeObjectURL(url);
+    };
+    img.src=url;
+  };
+  document.getElementById('shelby-admin-form').onsubmit=function(e){
+    e.preventDefault();
+    var name=document.getElementById('su-name').value.trim(),
+        price=document.getElementById('su-price').value.trim(),
+        cat=document.getElementById('su-cat').value,
+        info=document.getElementById('su-info').value.trim(),
+        msg=document.getElementById('su-msg');
+    if(!name||!price){msg.textContent='Name and price needed.';return}
+    var items=load();
+    items.unshift({name:name,price:price,cat:cat,info:info,pic:picData,at:new Date().toISOString()});
+    try{localStorage.setItem(KEY,JSON.stringify(items));}
+    catch(err){msg.textContent='Picture too big for this phone storage. Try a smaller picture.';return}
+    render(); e.target.reset(); picData='';
+    document.getElementById('su-preview').style.display='none';
+    msg.textContent='Published: '+name+' — $'+price+' ('+cat+')';
+    document.getElementById('shelby-new-dishes').scrollIntoView({behavior:'smooth'});
+  };
+  render();
+})();
+</script>
 </body>
 </html>
