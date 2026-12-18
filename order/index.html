@@ -913,33 +913,76 @@ document.getElementById('cremaVid').addEventListener('ended', function(){
   render();
 })();
 </script>
-<!-- Shelby landing chime Dec 18 2026: same JJB gleam sound when splash ends / entering main. -->
-<audio id="shelby-landing-chime" preload="auto" src="shelby-landing-chime.mp3?v=chime-dec18"></audio>
+<!-- Shelby landing sequence Dec 18 2026: chime, delay, welcome voice. No overlap: radio held until welcome ends. -->
+<audio id="shelby-landing-chime" preload="auto" src="shelby-landing-chime.mp3?v=welcome-dec18"></audio>
+<audio id="shelby-welcome-voice" preload="auto" src="shelby-welcome-voice.mp3?v=welcome-dec18"></audio>
 <script>
 (function(){
-  var played=false, landed=false;
-  function chime(){
-    if(played) return;
-    var a=document.getElementById('shelby-landing-chime'); if(!a) return;
-    try{ a.currentTime=0; var p=a.play();
-      if(p&&p.then){ p.then(function(){played=true;}).catch(function(){ /* iPhone needs a tap: first tap after landing */ }); }
-      else played=true;
-    }catch(e){}
+  var landed=false, started=false, finished=false, armed=false;
+  var T={land:null,chimeStart:null,chimeEnd:null,welcomeStart:null,welcomeEnd:null,radioRelease:null};
+  var GAP_MS=650;
+  function now(){return Math.round(performance.now());}
+  function el(id){return document.getElementById(id);}
+  function holdRadio(){
+    window.__radioHold=true;
+    var r=el('radioAudio'); if(r&&!r.paused){try{r.pause();}catch(e){}}
+    var v=el('splashVideo'); if(v&&!v.paused){try{v.pause();}catch(e){}}
   }
-  function land(){ if(landed) return; landed=true; chime(); }
-  var sp=document.getElementById('splash');
+  function releaseRadio(){
+    if(finished) return; finished=true; T.radioRelease=now();
+    window.__radioHold=false;
+    try{document.dispatchEvent(new Event('radioRelease'));}catch(e){}
+  }
+  function playWelcome(){
+    if(T.welcomeStart!==null||finished) return;
+    holdRadio();
+    var w=el('shelby-welcome-voice'); if(!w){releaseRadio();return;}
+    var safety=setTimeout(function(){ if(T.welcomeEnd===null){T.welcomeEnd=now(); releaseRadio();} }, ((w.duration||2)+2)*1000);
+    w.addEventListener('ended',function(){ clearTimeout(safety); T.welcomeEnd=now(); releaseRadio(); },{once:true});
+    try{ w.currentTime=0; var p=w.play();
+      if(p&&p.then){ p.then(function(){T.welcomeStart=now();}).catch(function(){ clearTimeout(safety); armed=true; }); }
+      else T.welcomeStart=now();
+    }catch(e){ clearTimeout(safety); armed=true; }
+  }
+  function afterChime(){
+    if(T.chimeEnd!==null) return; T.chimeEnd=now(); holdRadio();
+    setTimeout(playWelcome,GAP_MS);
+  }
+  function start(){
+    if(started||finished) return; started=true; armed=false; holdRadio();
+    var c=el('shelby-landing-chime'); if(!c){afterChime();return;}
+    var safety=setTimeout(afterChime,((c.duration||2.2)+1.5)*1000);
+    c.addEventListener('ended',function(){clearTimeout(safety);afterChime();},{once:true});
+    try{ c.currentTime=0; var p=c.play();
+      if(p&&p.then){ p.then(function(){T.chimeStart=now();}).catch(function(){clearTimeout(safety);started=false;armed=true;}); }
+      else T.chimeStart=now();
+    }catch(e){ clearTimeout(safety); started=false; armed=true; }
+  }
+  function land(){ if(landed) return; landed=true; T.land=now(); holdRadio(); start(); }
+  var sp=el('splash');
   if(sp){
     var watch=setInterval(function(){
-      if(!document.getElementById('splash')||sp.classList.contains('gone')){ clearInterval(watch); land(); }
-    },200);
+      if(!el('splash')||sp.classList.contains('gone')){clearInterval(watch);land();}
+    },100);
   } else {
     if(document.readyState==='complete') setTimeout(land,400);
-    else window.addEventListener('load',function(){ setTimeout(land,400); });
+    else window.addEventListener('load',function(){setTimeout(land,400);});
   }
   document.addEventListener('pointerdown',function(){
-    if(landed&&!played) chime();
+    if(!landed||finished) return;
+    if(armed&&T.chimeStart===null) start();
+    else if(armed&&T.welcomeStart===null&&T.chimeEnd!==null) playWelcome();
   },true);
-  window.__shelbyChimeState=function(){var a=document.getElementById('shelby-landing-chime');return{landed:landed,played:played,paused:a?a.paused:null,t:a?+a.currentTime.toFixed(2):null,ready:a?a.readyState:null};};
+  window.__shelbyLandingState=function(){
+    var c=el('shelby-landing-chime'),w=el('shelby-welcome-voice'),r=el('radioAudio');
+    return {landed:landed,started:started,finished:finished,gapMs:GAP_MS,
+      tLand:T.land,tChimeStart:T.chimeStart,tChimeEnd:T.chimeEnd,
+      tWelcomeStart:T.welcomeStart,tWelcomeEnd:T.welcomeEnd,tRadioRelease:T.radioRelease,
+      chimePaused:c?c.paused:null,chimeT:c?+c.currentTime.toFixed(2):null,
+      welcomePaused:w?w.paused:null,welcomeT:w?+w.currentTime.toFixed(2):null,
+      radioPaused:r?r.paused:null,radioHold:!!window.__radioHold};
+  };
+  window.__shelbyChimeState=window.__shelbyLandingState;
 })();
 </script>
 </body>
