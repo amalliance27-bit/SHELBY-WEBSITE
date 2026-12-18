@@ -63,7 +63,7 @@
     <p style="font-size:.95rem">Shelby: add your picture, name, price, information and category. You set your own prices.</p>
   </div>
   <form id="shelby-admin-form" hidden style="box-sizing:border-box;width:100%;background:#fff;border:2px solid #E8BE5A;border-radius:12px;padding:1rem;margin-top:1rem;text-align:left">
-    <audio id="su-voice" preload="auto" src="shelby-uploader-voice.mp3?v=nogoat-dec18"></audio>
+    <audio id="su-voice" preload="auto" src="shelby-uploader-voice.mp3?v=chime-dec18"></audio>
     <p style="margin:.2rem 0 .6rem;font-weight:800;color:#006994">Pandora is explaining how to upload.</p>
     <label style="display:block;font-weight:700;margin:.7rem 0 .25rem">Picture</label>
     <input id="su-pic" type="file" accept="image/*" style="width:100%;font-size:1rem">
@@ -140,6 +140,35 @@
     document.getElementById('shelby-new-dishes').scrollIntoView({behavior:'smooth'});
   };
   render();
+})();
+</script>
+<!-- Shelby landing chime Dec 18 2026: same JJB gleam sound when splash ends / entering main. -->
+<audio id="shelby-landing-chime" preload="auto" src="shelby-landing-chime.mp3?v=chime-dec18"></audio>
+<script>
+(function(){
+  var played=false, landed=false;
+  function chime(){
+    if(played) return;
+    var a=document.getElementById('shelby-landing-chime'); if(!a) return;
+    try{ a.currentTime=0; var p=a.play();
+      if(p&&p.then){ p.then(function(){played=true;}).catch(function(){ /* iPhone needs a tap: first tap after landing */ }); }
+      else played=true;
+    }catch(e){}
+  }
+  function land(){ if(landed) return; landed=true; chime(); }
+  var sp=document.getElementById('splash');
+  if(sp){
+    var watch=setInterval(function(){
+      if(!document.getElementById('splash')||sp.classList.contains('gone')){ clearInterval(watch); land(); }
+    },200);
+  } else {
+    if(document.readyState==='complete') setTimeout(land,400);
+    else window.addEventListener('load',function(){ setTimeout(land,400); });
+  }
+  document.addEventListener('pointerdown',function(){
+    if(landed&&!played) chime();
+  },true);
+  window.__shelbyChimeState=function(){var a=document.getElementById('shelby-landing-chime');return{landed:landed,played:played,paused:a?a.paused:null,t:a?+a.currentTime.toFixed(2):null,ready:a?a.readyState:null};};
 })();
 </script>
 </body>
