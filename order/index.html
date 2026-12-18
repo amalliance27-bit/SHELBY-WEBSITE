@@ -887,13 +887,13 @@ document.getElementById('cremaVid').addEventListener('ended', function(){
 })();
 </script>
 <!-- Shelby landing sequence Dec 18 2026: chime, delay, welcome voice. No overlap: radio held until welcome ends. -->
-<audio id="shelby-landing-chime" preload="auto" src="shelby-landing-chime.mp3?v=scroll-dec18"></audio>
-<audio id="shelby-welcome-voice" preload="auto" src="shelby-welcome-voice.mp3?v=scroll-dec18"></audio>
+<audio id="shelby-landing-chime" preload="auto" src="shelby-landing-chime.mp3?v=final-dec18"></audio>
+<audio id="shelby-welcome-voice" preload="auto" src="shelby-welcome-voice.mp3?v=final-dec18"></audio>
 <script>
 (function(){
   var landed=false, started=false, finished=false, armed=false;
   var T={land:null,chimeStart:null,chimeEnd:null,welcomeStart:null,welcomeEnd:null,radioRelease:null};
-  var GAP_MS=650;
+  var GAP_MS=200;
   function now(){return Math.round(performance.now());}
   function el(id){return document.getElementById(id);}
   function holdRadio(){
@@ -912,7 +912,7 @@ document.getElementById('cremaVid').addEventListener('ended', function(){
     var w=el('shelby-welcome-voice'); if(!w){releaseRadio();return;}
     var safety=setTimeout(function(){ if(T.welcomeEnd===null){T.welcomeEnd=now(); releaseRadio();} }, ((w.duration||2)+2)*1000);
     w.addEventListener('ended',function(){ clearTimeout(safety); T.welcomeEnd=now(); releaseRadio(); },{once:true});
-    try{ w.currentTime=0; var p=w.play();
+    try{ w.currentTime=0; w.playbackRate=1.12; var p=w.play();
       if(p&&p.then){ p.then(function(){T.welcomeStart=now();}).catch(function(){ clearTimeout(safety); armed=true; }); }
       else T.welcomeStart=now();
     }catch(e){ clearTimeout(safety); armed=true; }
@@ -926,7 +926,7 @@ document.getElementById('cremaVid').addEventListener('ended', function(){
     var c=el('shelby-landing-chime'); if(!c){afterChime();return;}
     var safety=setTimeout(afterChime,((c.duration||2.2)+1.5)*1000);
     c.addEventListener('ended',function(){clearTimeout(safety);afterChime();},{once:true});
-    try{ c.currentTime=0; var p=c.play();
+    try{ c.currentTime=0; c.playbackRate=1.25; var p=c.play();
       if(p&&p.then){ p.then(function(){T.chimeStart=now();}).catch(function(){clearTimeout(safety);started=false;armed=true;}); }
       else T.chimeStart=now();
     }catch(e){ clearTimeout(safety); started=false; armed=true; }
